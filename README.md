@@ -25,3 +25,11 @@ The importer searches inside:
 `connections/followers_and_following/`
 
 for the 11 relationship files, including numbered variants such as `restricted_profiles_5.json`.
+
+## Portfolio and verification status
+
+- **Purpose:** Local Instagram relationship graph visualization
+- **Stack:** JavaScript, browser ZIP parsing, graph visualization
+- **Reproduction / QA:** Run `python -m http.server 8000`; test required follower/following files, missing optional exports, mobile layout and playback using synthetic exports. Review `verify.py` before running it.
+- **Maintenance / licensing:** Do not commit real Instagram exports or personal relationship data. No repository-level license verified.
+- **Verification status (2026-11-28):** repository structure reviewed; runtime and deployment acceptance are not certified by this documentation update.
