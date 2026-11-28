@@ -110,5 +110,5 @@ JSON과 CSV 원본은 업로드 후 브라우저 메모리 안에서만 사용�
 - **Purpose:** Local browser analytics for YouTube Takeout exports
 - **Stack:** TypeScript, Vite, ZIP parsing
 - **Reproduction / QA:** With Node.js 20+, run `npm ci` and `npm run build`; test synthetic Takeout ZIPs with missing files, empty records and malformed JSON. Do not upload actual personal data to external services.
-- **Maintenance / licensing:** MIT license. Tracked `.venv/` and `node_modules/` require cleanup; `dist/` deployment dependencies must be checked before removal.
+- **Maintenance / licensing:** MIT license. Tracked `.venv/`, `node_modules/` and TypeScript build cache were removed from HEAD; `dist/` and the deployment configuration were retained. Historical blobs remain in Git. The current QA and deployment workflows have not passed.
 - **Verification status (2026-11-28):** repository structure reviewed; runtime and deployment acceptance are not certified by this documentation update.
