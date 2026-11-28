@@ -1,11 +1,12 @@
 from dotenv import load_dotenv
 import os
 
+import argparse
 from datetime import datetime
 
 load_dotenv()
 
-print(f"Gemini API key = {os.getenv('GEMINI_API_KEY')}")
+
 
 # langchain으로 GEMINI 최신 AI 불러오기
 from langchain_google_genai import ChatGoogleGenerativeAI
@@ -40,12 +41,19 @@ from parser import chain
 from report_utils import generate_markdown, print_json, save_markdown, save_json
 
 if __name__ == "__main__":
+    args = argparse.ArgumentParser(description="Generate a personal report locally")
+    args.add_argument("--name", required=True)
+    args.add_argument("--country", required=True)
+    args.add_argument("--city", required=True)
+    args.add_argument("--birth-datetime", required=True)
+    args.add_argument("--sex", required=True)
+    values = args.parse_args()
     answer = chain.invoke({
-        "name": "조요셉",
-        "country": "대한민국",
-        "city": "전주",
-        "yyyymmdd_hhmm": "2003-01-24 06:20",
-        "sex": "남성"
+        "name": values.name,
+        "country": values.country,
+        "city": values.city,
+        "yyyymmdd_hhmm": values.birth_datetime,
+        "sex": values.sex,
     })
 
     markdown_report = generate_markdown(answer)

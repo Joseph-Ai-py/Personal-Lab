@@ -9,3 +9,10 @@ wheels/
 # Virtual environments
 .venv
 .env
+
+# Local reports and credentials
+/report.json
+/report.md
+.env
+.env.*
+!.env.example
