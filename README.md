@@ -104,3 +104,11 @@ https://joseph-ai-py.github.io/Youtube_me/
 ## 개인정보 보호
 
 JSON과 CSV 원본은 업로드 후 브라우저 메모리 안에서만 사용합니다. 분석 결과도 서버로 전송하지 않습니다. 파일을 새로 선택하거나 페이지를 닫으면 분석 데이터는 유지되지 않습니다.
+
+## Portfolio and verification status
+
+- **Purpose:** Local browser analytics for YouTube Takeout exports
+- **Stack:** TypeScript, Vite, ZIP parsing
+- **Reproduction / QA:** With Node.js 20+, run `npm ci` and `npm run build`; test synthetic Takeout ZIPs with missing files, empty records and malformed JSON. Do not upload actual personal data to external services.
+- **Maintenance / licensing:** MIT license. Tracked `.venv/` and `node_modules/` require cleanup; `dist/` deployment dependencies must be checked before removal.
+- **Verification status (2026-11-28):** repository structure reviewed; runtime and deployment acceptance are not certified by this documentation update.
