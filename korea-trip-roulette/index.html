@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KOREA TRIP ROULETTE - 대한민국 랜덤 시·군 마을 여행</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      background: radial-gradient(circle at top left, #0f172a 0%, #090d16 65%, #060811 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .spin-btn {
+      box-shadow: 0 10px 30px rgba(244, 63, 94, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .spin-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 36px rgba(244, 63, 94, 0.5);
+    }
+    .spin-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+    .region-path {
+      transition: fill 0.12s ease, stroke 0.12s ease;
+      cursor: pointer;
+    }
+    .region-path:hover {
+      fill: #334155;
+      stroke: #94a3b8;
+    }
+    .custom-scroll::-webkit-scrollbar { width: 6px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 9999px; }
+    @keyframes pulseRing {
+      0% { transform: scale(0.8); opacity: 0.9; }
+      100% { transform: scale(2.4); opacity: 0; }
+    }
+    .pin-pulse {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseRing 1.5s ease-out infinite;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-rose-500 selection:text-white">
+  <!-- Toast -->
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-full bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm shadow-xl">
+    복사되었습니다!
+  </div>
+
+  <!-- Result Modal -->
+  <div id="result-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="glass-card rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-2xl border border-amber-400/30">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 text-amber-300 text-xs font-bold mb-3">
+        🧭 오늘의 랜덤 마을 여행지!
+      </div>
+      <div id="modal-province" class="text-xs sm:text-sm font-bold text-rose-400 mb-1">강원도</div>
+      <h2 id="modal-winner" class="text-3xl sm:text-4xl font-extrabold text-white mb-2 break-keep">홍천군</h2>
+      <p id="modal-subtitle" class="text-xs sm:text-sm text-slate-300 mb-5">짐 싸서 바로 떠나볼까요?</p>
+
+      <div class="grid grid-cols-2 gap-2 mb-3">
+        <a id="link-naver-map" href="https://map.naver.com/" target="_blank" rel="noopener noreferrer"
+          class="py-2.5 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-bold transition flex items-center justify-center gap-1">
+          <span>🗺️</span>
+          <span>네이버 지도</span>
+        </a>
+        <a id="link-kakao-map" href="https://map.kakao.com/" target="_blank" rel="noopener noreferrer"
+          class="py-2.5 px-3 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-200 text-xs font-bold transition flex items-center justify-center gap-1">
+          <span>📍</span>
+          <span>카카오맵</span>
+        </a>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <button id="btn-copy-result" type="button"
+          class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs sm:text-sm font-bold text-white transition cursor-pointer">
+          💬 친구 공유용 결과 복사
+        </button>
+        <button id="btn-close-modal" type="button"
+          class="w-full py-3 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 text-slate-950 font-extrabold text-sm transition hover:opacity-95 cursor-pointer">
+          지도에서 자세히 보기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="max-w-7xl mx-auto px-4 py-4 sm:py-5 flex flex-col gap-4">
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-rose-500 to-amber-400 flex items-center justify-center text-xl shadow-lg">
+          🗺️
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-tight">KOREA TRIP ROULETTE</h1>
+          <p class="text-xs text-slate-400">대한민국 지도 위에서 시·군을 랜덤으로 뽑아 떠나는 마을 여행</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-share-link" type="button"
+          class="px-3.5 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5">
+          <span>🔗</span>
+          <span>여행 링크 공유</span>
+        </button>
+        <button id="btn-mute" type="button" title="사운드 켜기/끄기"
+          class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm transition cursor-pointer">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- Region Filter Chips -->
+    <section class="flex flex-wrap items-center gap-2">
+      <span class="text-xs font-bold text-slate-400 mr-1">권역 선택:</span>
+      <button type="button" data-region="all" class="region-btn px-3 py-1.5 rounded-full text-xs font-bold bg-rose-500 text-white shadow cursor-pointer transition">
+        🇰🇷 전국
+      </button>
+      <button type="button" data-region="metro" class="region-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 cursor-pointer transition">
+        수도권
+      </button>
+      <button type="button" data-region="gangwon" class="region-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 cursor-pointer transition">
+        강원
+      </button>
+      <button type="button" data-region="chungcheong" class="region-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 cursor-pointer transition">
+        충청
+      </button>
+      <button type="button" data-region="jeolla" class="region-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 cursor-pointer transition">
+        전라
+      </button>
+      <button type="button" data-region="gyeongsang" class="region-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 cursor-pointer transition">
+        경상
+      </button>
+      <button type="button" data-region="jeju" class="region-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 cursor-pointer transition">
+        제주
+      </button>
+    </section>
+
+    <!-- Main Grid -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Left: Interactive Korea Map -->
+      <section class="lg:col-span-8 glass-card rounded-3xl p-4 sm:p-5 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span id="pool-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/30">
+              후보 불러오는 중...
+            </span>
+            <span id="hover-label" class="text-xs text-slate-400">지도에 마우스를 올리면 지역명이 표시됩니다</span>
+          </div>
+          <button id="btn-reset-zoom" type="button"
+            class="text-xs font-bold px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 transition cursor-pointer">
+            🔍 전체 지도 보기
+          </button>
+        </div>
+
+        <!-- Map Container -->
+        <div id="map-container" class="relative w-full h-[520px] sm:h-[620px] lg:h-[700px] rounded-2xl bg-[#070b17] border border-white/10 overflow-hidden">
+          <!-- Zoom Controls -->
+          <div class="absolute bottom-3 right-3 z-20 flex flex-col gap-1.5">
+            <button id="btn-zoom-in" type="button" title="확대"
+              class="w-9 h-9 rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-white/15 text-white font-bold text-base shadow-lg cursor-pointer transition">+</button>
+            <button id="btn-zoom-out" type="button" title="축소"
+              class="w-9 h-9 rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-white/15 text-white font-bold text-base shadow-lg cursor-pointer transition">−</button>
+          </div>
+          <div id="map-loading" class="absolute inset-0 flex flex-col items-center justify-center text-sm text-slate-400 gap-2 z-10">
+            <div class="w-7 h-7 border-2 border-rose-400 border-t-transparent rounded-full animate-spin"></div>
+            <span>대한민국 시·군 지도를 불러오는 중...</span>
+          </div>
+
+          <!-- Floating Roulette Ticker inside Map -->
+          <div id="slot-banner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-20 px-5 py-2 rounded-2xl bg-slate-900/90 border border-amber-400/50 shadow-2xl text-center pointer-events-none">
+            <div id="slot-province" class="text-[11px] font-bold text-rose-400">강원도</div>
+            <div id="slot-city" class="text-lg sm:text-xl font-extrabold text-amber-300 whitespace-nowrap">홍천군</div>
+          </div>
+
+          <svg id="korea-map" class="w-full h-full"></svg>
+        </div>
+      </section>
+
+      <!-- Right: Roulette Controls & History -->
+      <section class="lg:col-span-4 flex flex-col gap-4">
+        <!-- Spin Control Card -->
+        <div class="glass-card rounded-3xl p-5 sm:p-6">
+          <h2 class="text-base font-extrabold text-white mb-1">랜덤 여행지 룰렛</h2>
+          <p class="text-xs text-slate-400 mb-4">지도 위 후보 지역들 중 하나를 무작위로 골라줍니다.</p>
+
+          <button id="btn-spin" type="button" disabled
+            class="w-full py-4 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 text-white font-extrabold text-base spin-btn cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+            🎲 랜덤 시·군 여행지 뽑기!
+          </button>
+
+          <div class="mt-4 flex flex-col gap-2.5 text-xs sm:text-sm text-slate-300">
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input id="chk-si-gun-only" type="checkbox" checked class="rounded accent-rose-500 w-4 h-4 cursor-pointer" />
+              <span><b>시·군</b>만 뽑기 <span class="text-slate-400 text-xs">(광역시·특별시 내 자치구 제외)</span></span>
+            </label>
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input id="chk-remove-winner" type="checkbox" class="rounded accent-rose-500 w-4 h-4 cursor-pointer" />
+              <span>이미 뽑힌 지역은 다음 판에서 제외하기</span>
+            </label>
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input id="chk-show-labels" type="checkbox" checked class="rounded accent-rose-500 w-4 h-4 cursor-pointer" />
+              <span>확대 시 지도 위 지역명 표시</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Selected Destination Card -->
+        <div id="selected-card" class="glass-card rounded-3xl p-5 sm:p-6 border border-amber-400/20 hidden">
+          <div class="text-[11px] font-bold text-amber-300 uppercase tracking-wider mb-1">현재 선택된 여행지</div>
+          <div class="flex items-baseline gap-2 mb-3">
+            <span id="card-city" class="text-2xl font-extrabold text-white">-</span>
+            <span id="card-province" class="text-xs font-bold text-rose-400">-</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <a id="card-naver-link" href="https://map.naver.com/" target="_blank" rel="noopener noreferrer"
+              class="py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-200 text-xs font-bold text-center transition">
+              🗺️ 네이버 지도 검색
+            </a>
+            <a id="card-kakao-link" href="https://map.kakao.com/" target="_blank" rel="noopener noreferrer"
+              class="py-2 px-3 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 text-amber-200 text-xs font-bold text-center transition">
+              📍 카카오맵 검색
+            </a>
+          </div>
+        </div>
+
+        <!-- Travel History Card -->
+        <div class="glass-card rounded-3xl p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base font-extrabold text-white">랜덤 여행 기록</h2>
+            <button id="btn-clear-history" type="button"
+              class="text-xs text-slate-400 hover:text-slate-200 transition cursor-pointer">
+              기록 지우기
+            </button>
+          </div>
+          <ul id="history-list" class="flex flex-col gap-1.5 text-xs sm:text-sm text-slate-300 max-h-48 overflow-y-auto custom-scroll">
+            <li class="text-slate-500 text-xs">아직 뽑은 여행지가 없어요. 버튼을 눌러보세요!</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const GEOJSON_URL = 'https://cdn.jsdelivr.net/gh/southkorea/southkorea-maps@master/kostat/2018/json/skorea-municipalities-2018-geo.json';
+
+      const REGION_FILLS = {
+        metro: '#1e293b',
+        gangwon: '#172536',
+        chungcheong: '#1c2438',
+        jeolla: '#192836',
+        gyeongsang: '#212538',
+        jeju: '#1b2b34',
+        other: '#1e293b'
+      };
+
+      const PROVINCE_MAP = {
+        '11': { name: '서울특별시', region: 'metro' },
+        '21': { name: '부산광역시', region: 'gyeongsang' },
+        '22': { name: '대구광역시', region: 'gyeongsang' },
+        '23': { name: '인천광역시', region: 'metro' },
+        '24': { name: '광주광역시', region: 'jeolla' },
+        '25': { name: '대전광역시', region: 'chungcheong' },
+        '26': { name: '울산광역시', region: 'gyeongsang' },
+        '29': { name: '세종특별자치시', region: 'chungcheong' },
+        '31': { name: '경기도', region: 'metro' },
+        '32': { name: '강원도', region: 'gangwon' },
+        '33': { name: '충청북도', region: 'chungcheong' },
+        '34': { name: '충청남도', region: 'chungcheong' },
+        '35': { name: '전라북도', region: 'jeolla' },
+        '36': { name: '전라남도', region: 'jeolla' },
+        '37': { name: '경상북도', region: 'gyeongsang' },
+        '38': { name: '경상남도', region: 'gyeongsang' },
+        '39': { name: '제주특별자치도', region: 'jeju' }
+      };
+
+      const mapContainer = document.getElementById('map-container');
+      const mapLoading = document.getElementById('map-loading');
+      const svgEl = document.getElementById('korea-map');
+      const poolBadge = document.getElementById('pool-badge');
+      const hoverLabel = document.getElementById('hover-label');
+      const slotBanner = document.getElementById('slot-banner');
+      const slotProvince = document.getElementById('slot-province');
+      const slotCity = document.getElementById('slot-city');
+
+      const btnSpin = document.getElementById('btn-spin');
+      const btnResetZoom = document.getElementById('btn-reset-zoom');
+      const btnZoomIn = document.getElementById('btn-zoom-in');
+      const btnZoomOut = document.getElementById('btn-zoom-out');
+      const btnShareLink = document.getElementById('btn-share-link');
+      const btnMute = document.getElementById('btn-mute');
+      const btnClearHistory = document.getElementById('btn-clear-history');
+      const chkSiGunOnly = document.getElementById('chk-si-gun-only');
+      const chkRemoveWinner = document.getElementById('chk-remove-winner');
+      const chkShowLabels = document.getElementById('chk-show-labels');
+      const regionBtns = document.querySelectorAll('.region-btn');
+
+      const selectedCard = document.getElementById('selected-card');
+      const cardCity = document.getElementById('card-city');
+      const cardProvince = document.getElementById('card-province');
+      const cardNaverLink = document.getElementById('card-naver-link');
+      const cardKakaoLink = document.getElementById('card-kakao-link');
+
+      const resultModal = document.getElementById('result-modal');
+      const modalProvince = document.getElementById('modal-province');
+      const modalWinner = document.getElementById('modal-winner');
+      const modalSubtitle = document.getElementById('modal-subtitle');
+      const linkNaverMap = document.getElementById('link-naver-map');
+      const linkKakaoMap = document.getElementById('link-kakao-map');
+      const btnCopyResult = document.getElementById('btn-copy-result');
+      const btnCloseModal = document.getElementById('btn-close-modal');
+      const historyListEl = document.getElementById('history-list');
+      const toastEl = document.getElementById('toast');
+
+      let allFeatures = [];
+      let candidatePool = [];
+      let excludedCodes = new Set();
+      let selectedRegion = 'all';
+      let activeFeature = null;
+      let highlightedCode = null;
+      let isSpinning = false;
+      let isMuted = false;
+      let audioCtx = null;
+      let toastTimer = null;
+      let history = [];
+
+      let svg = null;
+      let mapGroup = null;
+      let labelGroup = null;
+      let pinGroup = null;
+      let projection = null;
+      let pathGen = null;
+      let zoomBehavior = null;
+      let currentZoomK = 1;
+
+      // --- Audio ---
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playTick() {
+        if (isMuted || !audioCtx) return;
+        try {
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(720, now);
+          osc.frequency.exponentialRampToValueAtTime(360, now + 0.03);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.035);
+        } catch (e) {}
+      }
+
+      function playWinSound() {
+        if (isMuted || !audioCtx) return;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+          setTimeout(() => {
+            try {
+              const now = audioCtx.currentTime;
+              const osc = audioCtx.createOscillator();
+              const gain = audioCtx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, now);
+              gain.gain.setValueAtTime(0.13, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+              osc.connect(gain);
+              gain.connect(audioCtx.destination);
+              osc.start(now);
+              osc.stop(now + 0.24);
+            } catch (e) {}
+          }, idx * 85);
+        });
+      }
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2200);
+      }
+
+      function copyText(text, msg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+        } else {
+          fallbackCopy(text, msg);
+        }
+      }
+
+      function fallbackCopy(text, msg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(msg);
+        } catch (e) {
+          showToast('복사에 실패했어요.');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function getProvinceInfo(feature) {
+        const code = String((feature.properties && feature.properties.code) || '');
+        const prefix = code.slice(0, 2);
+        return PROVINCE_MAP[prefix] || { name: '대한민국', region: 'other' };
+      }
+
+      function updatePool() {
+        const siGunOnly = chkSiGunOnly.checked;
+        candidatePool = allFeatures.filter((f) => {
+          const name = (f.properties && f.properties.name) || '';
+          const code = String((f.properties && f.properties.code) || '');
+          const prov = getProvinceInfo(f);
+          if (selectedRegion !== 'all' && prov.region !== selectedRegion) return false;
+          if (siGunOnly && !(name.endsWith('시') || name.endsWith('군'))) return false;
+          if (chkRemoveWinner.checked && excludedCodes.has(code)) return false;
+          return true;
+        });
+
+        poolBadge.textContent = `후보 ${candidatePool.length}개 지역`;
+        btnSpin.disabled = candidatePool.length < 1 || isSpinning || allFeatures.length === 0;
+        refreshMapColors();
+      }
+
+      function refreshMapColors() {
+        if (!mapGroup) return;
+        const poolSet = new Set(candidatePool.map((f) => String(f.properties.code)));
+
+        const kScale = Math.max(1, currentZoomK);
+        mapGroup.selectAll('path.region-path')
+          .attr('fill', (d) => {
+            const code = String(d.properties.code);
+            if (activeFeature && String(activeFeature.properties.code) === code) return '#f43f5e';
+            if (highlightedCode === code) return '#fbbf24';
+            if (poolSet.has(code)) {
+              const prov = getProvinceInfo(d);
+              return REGION_FILLS[prov.region] || '#1e293b';
+            }
+            return '#0b1120';
+          })
+          .attr('stroke', (d) => {
+            const code = String(d.properties.code);
+            if (activeFeature && String(activeFeature.properties.code) === code) return '#fde047';
+            if (highlightedCode === code) return '#ffffff';
+            if (poolSet.has(code)) return '#64748b';
+            return '#1e293b';
+          })
+          .attr('stroke-width', (d) => {
+            const code = String(d.properties.code);
+            const base = (activeFeature && String(activeFeature.properties.code) === code) ? 2.0 : (highlightedCode === code ? 1.6 : 0.7);
+            return base / Math.pow(kScale, 0.75);
+          });
+      }
+
+      function placePin(feature) {
+        if (!pinGroup || !pathGen) return;
+        pinGroup.selectAll('*').remove();
+        if (!feature) return;
+        const centroid = pathGen.centroid(feature);
+        if (!centroid || isNaN(centroid[0]) || isNaN(centroid[1])) return;
+
+        const invK = 1 / Math.max(1, currentZoomK);
+        pinGroup.append('circle')
+          .attr('cx', centroid[0])
+          .attr('cy', centroid[1])
+          .attr('r', 10 * invK)
+          .attr('fill', 'rgba(251, 191, 36, 0.45)')
+          .attr('class', 'pin-pulse pin-ring');
+
+        pinGroup.append('circle')
+          .attr('cx', centroid[0])
+          .attr('cy', centroid[1])
+          .attr('r', 5 * invK)
+          .attr('fill', '#fbbf24')
+          .attr('stroke', '#ffffff')
+          .attr('stroke-width', 1.8 * invK)
+          .attr('class', 'pin-dot');
+      }
+
+      function focusFeatureOnMap(feature) {
+        if (!svg || !zoomBehavior || !pathGen || !feature) return;
+        const bounds = pathGen.bounds(feature);
+        const w = mapContainer.clientWidth || 500;
+        const h = mapContainer.clientHeight || 460;
+        const dx = bounds[1][0] - bounds[0][0];
+        const dy = bounds[1][1] - bounds[0][1];
+        const x = (bounds[0][0] + bounds[1][0]) / 2;
+        const y = (bounds[0][1] + bounds[1][1]) / 2;
+        const scale = Math.max(2.6, Math.min(12, 0.62 / Math.max(dx / w, dy / h)));
+        const translate = [w / 2 - scale * x, h / 2 - scale * y];
+
+        svg.transition()
+          .duration(750)
+          .call(zoomBehavior.transform, d3.zoomIdentity.translate(translate[0], translate[1]).scale(scale));
+      }
+
+      function resetZoom() {
+        if (!svg || !zoomBehavior) return;
+        svg.transition().duration(500).call(zoomBehavior.transform, d3.zoomIdentity);
+      }
+
+      function applySelectedDestination(feature, openModal) {
+        activeFeature = feature;
+        highlightedCode = null;
+        refreshMapColors();
+        placePin(feature);
+        focusFeatureOnMap(feature);
+
+        const prov = getProvinceInfo(feature);
+        const city = feature.properties.name;
+        const query = encodeURIComponent(`${prov.name} ${city} 여행`);
+        const naverUrl = `https://map.naver.com/p/search/${query}`;
+        const kakaoUrl = `https://map.kakao.com/?q=${query}`;
+
+        cardCity.textContent = city;
+        cardProvince.textContent = prov.name;
+        cardNaverLink.href = naverUrl;
+        cardKakaoLink.href = kakaoUrl;
+        selectedCard.classList.remove('hidden');
+
+        modalProvince.textContent = prov.name;
+        modalWinner.textContent = city;
+        modalSubtitle.textContent = `${prov.name} ${city}의 골목과 마을을 탐험해 보세요!`;
+        linkNaverMap.href = naverUrl;
+        linkKakaoMap.href = kakaoUrl;
+
+        if (openModal) {
+          resultModal.classList.remove('hidden');
+        }
+      }
+
+      function renderHistory() {
+        historyListEl.innerHTML = '';
+        if (history.length === 0) {
+          const li = document.createElement('li');
+          li.className = 'text-slate-500 text-xs';
+          li.textContent = '아직 뽑은 여행지가 없어요. 버튼을 눌러보세요!';
+          historyListEl.appendChild(li);
+          return;
+        }
+        history.forEach((entry, idx) => {
+          const li = document.createElement('li');
+          li.className = 'flex items-center justify-between px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 transition cursor-pointer';
+          li.addEventListener('click', () => {
+            if (!isSpinning && entry.feature) {
+              applySelectedDestination(entry.feature, false);
+            }
+          });
+
+          const left = document.createElement('span');
+          left.className = 'font-bold text-amber-300';
+          left.textContent = `${history.length - idx}. ${entry.province} ${entry.city}`;
+
+          const right = document.createElement('span');
+          right.className = 'text-[11px] text-slate-400';
+          right.textContent = entry.time;
+
+          li.appendChild(left);
+          li.appendChild(right);
+          historyListEl.appendChild(li);
+        });
+      }
+
+      // --- Map Initialization ---
+      function renderKoreaMap(geojson) {
+        const w = mapContainer.clientWidth || 500;
+        const h = mapContainer.clientHeight || 460;
+
+        svg = d3.select(svgEl).attr('viewBox', `0 0 ${w} ${h}`);
+        svg.selectAll('*').remove();
+
+        const rootG = svg.append('g');
+        mapGroup = rootG.append('g');
+        labelGroup = rootG.append('g').style('pointer-events', 'none');
+        pinGroup = rootG.append('g').style('pointer-events', 'none');
+
+        projection = d3.geoMercator().fitExtent([[14, 14], [w - 14, h - 14]], geojson);
+        pathGen = d3.geoPath().projection(projection);
+
+        function updateZoomVisuals(k) {
+          currentZoomK = k;
+          const invK = 1 / Math.max(1, k);
+          pinGroup.selectAll('circle.pin-ring').attr('r', 10 * invK);
+          pinGroup.selectAll('circle.pin-dot')
+            .attr('r', 5 * invK)
+            .attr('stroke-width', 1.8 * invK);
+
+          const showLabels = chkShowLabels.checked;
+          const activeCode = activeFeature ? String(activeFeature.properties.code) : null;
+          labelGroup.selectAll('text.region-label')
+            .style('opacity', (d) => {
+              if (!showLabels) return 0;
+              const code = String(d.properties.code);
+              if (activeCode && code === activeCode) return k >= 1.4 ? 0.95 : 0;
+              return k >= 2.6 ? 0.65 : 0;
+            })
+            .attr('font-size', (d) => {
+              const code = String(d.properties.code);
+              const targetScreenPx = (activeCode && code === activeCode) ? 12.5 : 10;
+              return `${targetScreenPx * invK}px`;
+            })
+            .attr('stroke-width', `${2.4 * invK}px`);
+
+          refreshMapColors();
+        }
+
+        zoomBehavior = d3.zoom()
+          .scaleExtent([1, 16])
+          .on('zoom', (event) => {
+            rootG.attr('transform', event.transform);
+            updateZoomVisuals(event.transform.k);
+          });
+        svg.call(zoomBehavior);
+
+        mapGroup.selectAll('path')
+          .data(geojson.features)
+          .enter()
+          .append('path')
+          .attr('class', 'region-path')
+          .attr('d', pathGen)
+          .on('mouseenter', (event, d) => {
+            const prov = getProvinceInfo(d);
+            hoverLabel.textContent = `${prov.name} · ${d.properties.name}`;
+          })
+          .on('mouseleave', () => {
+            hoverLabel.textContent = '지도에 마우스를 올리면 지역명이 표시됩니다';
+          })
+          .on('click', (event, d) => {
+            if (isSpinning) return;
+            applySelectedDestination(d, false);
+          });
+
+        labelGroup.selectAll('text')
+          .data(geojson.features)
+          .enter()
+          .append('text')
+          .attr('class', 'region-label')
+          .attr('x', (d) => pathGen.centroid(d)[0])
+          .attr('y', (d) => pathGen.centroid(d)[1])
+          .attr('text-anchor', 'middle')
+          .attr('dominant-baseline', 'central')
+          .attr('fill', '#f1f5f9')
+          .attr('stroke', 'rgba(7, 11, 23, 0.9)')
+          .attr('stroke-width', '2.4px')
+          .attr('paint-order', 'stroke')
+          .attr('font-weight', '700')
+          .attr('font-size', '10px')
+          .style('opacity', 0)
+          .text((d) => (d.properties && d.properties.name) || '');
+
+        updatePool();
+      }
+
+      const GEOJSON_FALLBACK_URL = 'https://raw.githubusercontent.com/southkorea/southkorea-maps/master/kostat/2018/json/skorea-municipalities-2018-geo.json';
+
+      async function initMap() {
+        mapLoading.classList.remove('hidden');
+        mapLoading.innerHTML = '<div class="w-7 h-7 border-2 border-rose-400 border-t-transparent rounded-full animate-spin"></div><span>대한민국 시·군 지도를 불러오는 중...</span>';
+        let geojson = null;
+        for (const url of [GEOJSON_URL, GEOJSON_FALLBACK_URL]) {
+          try {
+            const res = await fetch(url);
+            if (res.ok) {
+              geojson = await res.json();
+              break;
+            }
+          } catch (e) {}
+        }
+        if (geojson && Array.isArray(geojson.features) && geojson.features.length > 0) {
+          allFeatures = geojson.features;
+          mapLoading.classList.add('hidden');
+          renderKoreaMap(geojson);
+          loadFromHash();
+        } else {
+          mapLoading.innerHTML = '';
+          const msg = document.createElement('span');
+          msg.className = 'text-rose-400 text-center px-4';
+          msg.textContent = '지도 데이터를 불러오지 못했습니다. 네트워크 연결을 확인한 뒤 다시 시도해 주세요.';
+          const retryBtn = document.createElement('button');
+          retryBtn.type = 'button';
+          retryBtn.className = 'mt-2 px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold cursor-pointer transition';
+          retryBtn.textContent = '🔄 지도 다시 불러오기';
+          retryBtn.addEventListener('click', initMap);
+          mapLoading.appendChild(msg);
+          mapLoading.appendChild(retryBtn);
+        }
+      }
+
+      // --- Spin Roulette ---
+      function spinRoulette() {
+        if (isSpinning || candidatePool.length < 1) return;
+        ensureAudio();
+        isSpinning = true;
+        btnSpin.disabled = true;
+        activeFeature = null;
+        pinGroup.selectAll('*').remove();
+        resetZoom();
+        slotBanner.classList.remove('hidden');
+
+        const winner = candidatePool[Math.floor(Math.random() * candidatePool.length)];
+        const totalSteps = 26;
+        let step = 0;
+
+        function nextStep() {
+          step++;
+          const isFinal = step >= totalSteps;
+          const pick = isFinal
+            ? winner
+            : candidatePool[Math.floor(Math.random() * candidatePool.length)];
+
+          highlightedCode = String(pick.properties.code);
+          const prov = getProvinceInfo(pick);
+          slotProvince.textContent = prov.name;
+          slotCity.textContent = pick.properties.name;
+          refreshMapColors();
+          playTick();
+
+          if (!isFinal) {
+            const delay = 45 + Math.pow(step / totalSteps, 2.4) * 260;
+            setTimeout(nextStep, delay);
+          } else {
+            isSpinning = false;
+            slotBanner.classList.add('hidden');
+
+            const code = String(winner.properties.code);
+            if (chkRemoveWinner.checked) {
+              excludedCodes.add(code);
+            }
+
+            const nowTime = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+            history.unshift({
+              province: prov.name,
+              city: winner.properties.name,
+              code,
+              feature: winner,
+              time: nowTime
+            });
+            if (history.length > 20) history.pop();
+            renderHistory();
+            updatePool();
+
+            applySelectedDestination(winner, true);
+            playWinSound();
+            if (typeof window.confetti === 'function') {
+              window.confetti({ particleCount: 80, spread: 70, origin: { y: 0.55 } });
+            }
+          }
+        }
+
+        nextStep();
+      }
+
+      // --- Share URL Hash ---
+      function loadFromHash() {
+        try {
+          if (window.location.hash && window.location.hash.startsWith('#trip=')) {
+            const raw = window.location.hash.slice(6);
+            const data = JSON.parse(decodeURIComponent(escape(atob(raw))));
+            if (data.region) {
+              selectedRegion = data.region;
+              regionBtns.forEach((b) => {
+                const active = b.getAttribute('data-region') === selectedRegion;
+                b.className = active
+                  ? 'region-btn px-3 py-1.5 rounded-full text-xs font-bold bg-rose-500 text-white shadow cursor-pointer transition'
+                  : 'region-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 cursor-pointer transition';
+              });
+            }
+            if (typeof data.siGunOnly === 'boolean') chkSiGunOnly.checked = data.siGunOnly;
+            updatePool();
+            if (data.code) {
+              const found = allFeatures.find((f) => String(f.properties.code) === String(data.code));
+              if (found) {
+                applySelectedDestination(found, false);
+                showToast('공유받은 랜덤 여행지를 불러왔어요!');
+              }
+            }
+          }
+        } catch (e) {}
+      }
+
+      function shareTripLink() {
+        const payload = {
+          region: selectedRegion,
+          siGunOnly: chkSiGunOnly.checked,
+          code: activeFeature ? String(activeFeature.properties.code) : null
+        };
+        try {
+          const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+          const url = window.location.href.split('#')[0] + '#trip=' + encoded;
+          window.location.hash = 'trip=' + encoded;
+          copyText(url, '여행지 공유 링크가 복사되었습니다!');
+        } catch (e) {
+          showToast('링크 생성에 실패했어요.');
+        }
+      }
+
+      // --- Events ---
+      regionBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (isSpinning) return;
+          selectedRegion = btn.getAttribute('data-region') || 'all';
+          regionBtns.forEach((b) => {
+            const active = b === btn;
+            b.className = active
+              ? 'region-btn px-3 py-1.5 rounded-full text-xs font-bold bg-rose-500 text-white shadow cursor-pointer transition'
+              : 'region-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 cursor-pointer transition';
+          });
+          updatePool();
+        });
+      });
+
+      chkSiGunOnly.addEventListener('change', updatePool);
+      chkRemoveWinner.addEventListener('change', updatePool);
+      chkShowLabels.addEventListener('change', () => {
+        if (!labelGroup) return;
+        const invK = 1 / Math.max(1, currentZoomK);
+        const showLabels = chkShowLabels.checked;
+        const activeCode = activeFeature ? String(activeFeature.properties.code) : null;
+        labelGroup.selectAll('text.region-label')
+          .style('opacity', (d) => {
+            if (!showLabels) return 0;
+            const code = String(d.properties.code);
+            if (activeCode && code === activeCode) return currentZoomK >= 1.4 ? 0.95 : 0;
+            return currentZoomK >= 2.6 ? 0.65 : 0;
+          })
+          .attr('font-size', (d) => {
+            const code = String(d.properties.code);
+            const targetScreenPx = (activeCode && code === activeCode) ? 12.5 : 10;
+            return `${targetScreenPx * invK}px`;
+          });
+      });
+      btnSpin.addEventListener('click', spinRoulette);
+      btnResetZoom.addEventListener('click', resetZoom);
+      btnZoomIn.addEventListener('click', () => {
+        if (svg && zoomBehavior) svg.transition().duration(250).call(zoomBehavior.scaleBy, 1.5);
+      });
+      btnZoomOut.addEventListener('click', () => {
+        if (svg && zoomBehavior) svg.transition().duration(250).call(zoomBehavior.scaleBy, 1 / 1.5);
+      });
+      btnShareLink.addEventListener('click', shareTripLink);
+
+      btnMute.addEventListener('click', () => {
+        ensureAudio();
+        isMuted = !isMuted;
+        btnMute.textContent = isMuted ? '🔇' : '🔊';
+      });
+
+      btnClearHistory.addEventListener('click', () => {
+        history = [];
+        excludedCodes.clear();
+        renderHistory();
+        updatePool();
+      });
+
+      btnCloseModal.addEventListener('click', () => {
+        resultModal.classList.add('hidden');
+      });
+
+      btnCopyResult.addEventListener('click', () => {
+        if (!activeFeature) return;
+        const prov = getProvinceInfo(activeFeature);
+        copyText(`🧭 오늘의 랜덤 마을 여행지: 👉 ${prov.name} ${activeFeature.properties.name}! 같이 떠날래?`, '결과가 복사되었습니다!');
+      });
+
+      window.addEventListener('resize', () => {
+        if (allFeatures.length > 0) {
+          renderKoreaMap({ type: 'FeatureCollection', features: allFeatures });
+          if (activeFeature) {
+            placePin(activeFeature);
+          }
+        }
+      });
+
+      window.onload = initMap;
+    })();
+  </script>
+</body>
+</html>
