@@ -1,0 +1,23 @@
+name: Static web QA
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate JavaScript syntax and entry point
+        run: |
+          test -s index.html
+          find . -path './.git' -prune -o -name '*.js' -type f -print0 | while IFS= read -r -d '' file; do
+            echo "$file"
+            node --input-type=module --check < "$file" || exit 1
+          done
