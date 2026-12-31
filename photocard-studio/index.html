@@ -1,0 +1,1357 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>포카 스튜디오</title>
+<meta name="description" content="좋아하는 연예인·캐릭터·반려동물 사진으로 55×85mm 포토카드를 만드는 무료 정적 웹 에디터. 사진은 서버로 전송되지 않고 내 브라우저에만 저장됩니다." />
+<meta name="theme-color" content="#e8f3ff" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 55 85'%3E%3Crect width='55' height='85' rx='9' fill='%232f7ae5'/%3E%3Crect x='8' y='8' width='39' height='52' rx='5' fill='%23d9eeff'/%3E%3Crect x='14' y='66' width='27' height='9' rx='4' fill='%23ffffff'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu&family=Jua&display=swap" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<style>
+/*
+  Three physical concepts considered:
+  1. Clear acrylic photocard binder desk (translucent sky-blue sleeve mat, glossy iridescent shimmer)
+  2. Darkroom drying line (matte charcoal trays and hanging photo clips)
+  3. Glossy album jewel case (chrome silver tray and CD rainbow reflection)
+
+  Chosen concept: Clear acrylic photocard binder desk.
+  Ground color: airy sky-blue acrylic (#e8f3ff in light, #0e1626 in dark) for a bright, airy pop vibe.
+  Layout: The 55x85mm photocard stands front and center with live flip and holo sheen; tactile studio controls sit right below on phone and beside on wide screens.
+*/
+
+:root {
+  --bg: #e8f3ff;
+  --bg-glow: radial-gradient(circle at 18% 12%, rgba(255,255,255,.85), transparent 42%),
+             radial-gradient(circle at 85% 20%, rgba(196,225,255,.75), transparent 46%),
+             radial-gradient(circle at 50% 95%, rgba(226,214,255,.65), transparent 50%);
+  --surface: rgba(255,255,255,.82);
+  --surface-strong: #ffffff;
+  --line: rgba(34,86,158,.14);
+  --ink: #12243d;
+  --muted: #4f6785;
+  --accent: #2f7ae5;
+  --accent-ink: #ffffff;
+  --soft: rgba(47,122,229,.1);
+  --danger: #d6455a;
+  --shadow: 0 18px 42px rgba(24,58,108,.18);
+  --radius: 18px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1626;
+    --bg-glow: radial-gradient(circle at 15% 12%, rgba(56,118,214,.22), transparent 45%),
+               radial-gradient(circle at 88% 18%, rgba(132,96,214,.2), transparent 46%),
+               radial-gradient(circle at 50% 95%, rgba(36,158,200,.14), transparent 50%);
+    --surface: rgba(20,30,50,.84);
+    --surface-strong: #17243d;
+    --line: rgba(155,198,255,.16);
+    --ink: #edf4ff;
+    --muted: #9eb4d1;
+    --accent: #68a6ff;
+    --accent-ink: #081224;
+    --soft: rgba(104,166,255,.15);
+    --danger: #ff7b8d;
+    --shadow: 0 22px 48px rgba(0,0,0,.48);
+  }
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+  background-color: var(--bg);
+  background-image: var(--bg-glow);
+  background-attachment: fixed;
+  color: var(--ink);
+  min-height: 100vh;
+  padding-bottom: calc(28px + env(safe-area-inset-bottom));
+}
+
+.app {
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: 18px 16px 24px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.brand h1 {
+  font-family: Jua, Pretendard, sans-serif;
+  font-size: 26px;
+  font-weight: 400;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+.brand p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pill-btn {
+  border: 1px solid var(--line);
+  background: var(--surface-strong);
+  color: var(--ink);
+  border-radius: 999px;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: transform .12s ease, background .15s ease;
+}
+.pill-btn:active { transform: scale(.96); }
+.pill-btn.primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: transparent;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+}
+@media (min-width: 820px) {
+  .workspace {
+    grid-template-columns: minmax(340px, 420px) 1fr;
+    align-items: start;
+  }
+  .stage-wrap {
+    position: sticky;
+    top: 16px;
+  }
+}
+
+.stage-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  padding: 20px 16px 18px;
+  backdrop-filter: blur(12px);
+}
+
+.card-scene {
+  width: min(296px, 76vw);
+  aspect-ratio: 55 / 85;
+  perspective: 1100px;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.card-scene:active { cursor: grabbing; }
+
+.card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform .55s cubic-bezier(.22,.8,.24,1);
+}
+.card-inner.flipped { transform: rotateY(180deg); }
+
+.card-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  background: #d9ebff;
+}
+.card-face.back { transform: rotateY(180deg); }
+.card-face canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.stage-actions {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.stage-actions .full { grid-column: 1 / -1; }
+
+.stage-tip {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 15px 15px 16px;
+  backdrop-filter: blur(12px);
+  min-width: 0;
+}
+.box-title {
+  font-family: Jua, Pretendard, sans-serif;
+  font-size: 17px;
+  font-weight: 400;
+  margin: 0 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.box-note {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 8px 0 0;
+  line-height: 1.45;
+}
+
+.link-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ext-link {
+  text-decoration: none;
+  background: var(--surface-strong);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ext-link:active { transform: scale(.97); }
+
+.upload-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.file-label {
+  flex: 1 1 180px;
+  min-height: 48px;
+  border-radius: 14px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0 14px;
+}
+.file-label:active { transform: scale(.98); }
+#photoInput { display: none; }
+
+.slider-line {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: 52px 1fr 44px;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  min-height: 36px;
+}
+
+.chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface-strong);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: transform .1s ease, border-color .15s ease, background .15s ease;
+}
+.chip:active { transform: scale(.96); }
+.chip.active {
+  background: var(--soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(0,0,0,.16);
+  display: inline-block;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+@media (min-width: 520px) {
+  .fields.two { grid-template-columns: 1fr 1fr; }
+}
+.field label {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.field input[type="text"],
+.field textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--surface-strong);
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 11px 12px;
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+}
+.field input[type="text"]:focus,
+.field textarea:focus {
+  border-color: var(--accent);
+}
+.field textarea {
+  min-height: 76px;
+  resize: vertical;
+  font-family: Gaegu, Pretendard, sans-serif;
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.binder {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 10px;
+}
+.binder-item {
+  border: 1px solid var(--line);
+  background: var(--surface-strong);
+  border-radius: 14px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.binder-item img {
+  width: 100%;
+  aspect-ratio: 55 / 85;
+  object-fit: cover;
+  border-radius: 10px;
+  display: block;
+  cursor: pointer;
+}
+.binder-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.binder-meta span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 2px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.binder-actions {
+  display: flex;
+  gap: 6px;
+}
+.mini-dl, .mini-del {
+  flex: 1;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 4px;
+  cursor: pointer;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.mini-dl {
+  border: 1px solid transparent;
+  background: var(--soft);
+  color: var(--accent);
+}
+.mini-dl:active, .mini-del:active { transform: scale(.96); }
+.mini-del {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--danger);
+}
+.empty-binder {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+}
+
+.auto-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+@media (min-width: 520px) {
+  .auto-grid { grid-template-columns: repeat(4, 1fr); }
+}
+.auto-card {
+  border: 1px solid var(--line);
+  background: var(--surface-strong);
+  border-radius: 12px;
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  transition: transform .1s ease, border-color .15s ease;
+}
+.auto-card:active { transform: scale(.96); }
+.auto-card.picked { border-color: var(--accent); box-shadow: 0 0 0 2px var(--soft); }
+.auto-card img {
+  width: 100%;
+  aspect-ratio: 55 / 85;
+  object-fit: cover;
+  display: block;
+  background: var(--soft);
+}
+.auto-cap {
+  padding: 5px 6px;
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.status-line {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 8px 0 0;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  transform: translateX(-50%) translateY(16px);
+  background: #12243d;
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s ease, transform .2s ease;
+  z-index: 40;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <h1>포카 스튜디오</h1>
+      <p>55×85mm 표준 규격 · 앞/뒷면 꾸미기 · 고화질 PNG 저장</p>
+    </div>
+    <button type="button" class="pill-btn" id="flipBtn">뒷면 보기</button>
+  </header>
+
+  <main class="workspace">
+    <section class="stage-wrap" aria-label="포토카드 미리보기">
+      <div class="card-scene" id="cardScene" title="드래그해 사진 위치를 조절할 수 있어요">
+        <div class="card-inner" id="cardInner">
+          <div class="card-face front">
+            <canvas id="frontCanvas" width="825" height="1275"></canvas>
+          </div>
+          <div class="card-face back">
+            <canvas id="backCanvas" width="825" height="1275"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <p class="stage-tip" id="stageTip">앞면 위에서 드래그하면 사진 위치가 움직여요.</p>
+
+      <div class="stage-actions">
+        <button type="button" class="pill-btn primary" id="dlFront">앞면 PNG 저장</button>
+        <button type="button" class="pill-btn" id="dlBack">뒷면 PNG 저장</button>
+        <button type="button" class="pill-btn" id="dlBoth">앞·뒤 나란히 저장</button>
+        <button type="button" class="pill-btn" id="saveBinder">내 포카함에 보관</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="box">
+        <h2 class="box-title">1. 사진 불러오기 & 원터치 구도</h2>
+        <div class="upload-row">
+          <label class="file-label" for="photoInput">갤러리에서 사진 선택</label>
+          <input id="photoInput" type="file" accept="image/*" />
+          <button type="button" class="pill-btn" id="resetPos">초기화</button>
+        </div>
+        <div style="height:10px"></div>
+        <div class="chip-grid" id="cropPresets">
+          <button type="button" class="chip" data-crop="center">정중앙</button>
+          <button type="button" class="chip" data-crop="face">얼굴 클로즈업</button>
+          <button type="button" class="chip" data-crop="upper">상반신 맞춤</button>
+          <button type="button" class="chip" data-crop="toptrim">위쪽 여백 컷</button>
+        </div>
+        <div class="slider-line">
+          <span>확대</span>
+          <input type="range" id="zoomRange" min="1" max="2.6" step="0.02" value="1" />
+          <span id="zoomVal">1.0×</span>
+        </div>
+      </div>
+
+      <div class="box">
+        <h2 class="box-title">2. 프레임 · 색감 · 스티커</h2>
+        <div class="chip-grid" id="frameChips"></div>
+        <div style="height:10px"></div>
+        <div class="chip-grid" id="filterChips"></div>
+        <div style="height:10px"></div>
+        <div class="chip-grid" id="stickerChips"></div>
+      </div>
+
+      <div class="box">
+        <h2 class="box-title">3. 앞면 문구 & 뒷면 메모</h2>
+        <div class="fields two">
+          <div class="field">
+            <label for="frontTitle">앞면 타이틀</label>
+            <input id="frontTitle" type="text" maxlength="24" value="MY BIAS" placeholder="MY BIAS" />
+          </div>
+          <div class="field">
+            <label for="frontSub">앞면 서브/날짜</label>
+            <input id="frontSub" type="text" maxlength="24" placeholder="예: 2026.12.31" />
+          </div>
+        </div>
+        <div style="height:10px"></div>
+        <div class="chip-grid" id="backThemeChips"></div>
+        <div style="height:10px"></div>
+        <div class="fields">
+          <div class="field">
+            <label for="backMsg">뒷면 손글씨 메모</label>
+            <textarea id="backMsg" maxlength="110" placeholder="오늘도 빛나는 하루 보내!&#10;함께할 모든 순간을 기억해.">오늘도 빛나는 하루 보내!
+함께할 모든 순간을 기억해.</textarea>
+          </div>
+          <div class="field">
+            <label for="backSign">뒷면 서명 / 꼬리말</label>
+            <input id="backSign" type="text" maxlength="28" value="FROM. MY BIAS" placeholder="FROM. MY BIAS" />
+          </div>
+        </div>
+      </div>
+
+      <div class="box">
+        <h2 class="box-title">
+          <span>내 포카함</span>
+          <span style="font-family:Pretendard,sans-serif;font-size:12px;color:var(--muted)" id="binderCount">0장</span>
+        </h2>
+        <div id="binderList" class="binder"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const W = 825, H = 1275; // 55 x 85mm ratio
+  const R = 48; // rounded corner px on HD canvas
+  // Everything this editor keeps lives only in this browser's localStorage under this prefix.
+  // The initial binder is empty: no sample items, no remote database, no tracking.
+  const PREFIX = "photocard_studio_item_";
+
+  function todayStr() {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, "0");
+    return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
+  }
+
+  const FRAMES = [
+    { id: "holo", label: "홀로그램", swatch: "linear-gradient(135deg,#9de8ff,#f8c2ff,#fff3a1)" },
+    { id: "sky", label: "스카이블루", swatch: "#5aa9ff" },
+    { id: "polaroid", label: "폴라로이드", swatch: "#ffffff" },
+    { id: "ribbon", label: "리본 핑크", swatch: "#ff9fc4" },
+    { id: "black", label: "미니멀 블랙", swatch: "#1a1f2b" },
+    { id: "clear", label: "투명 슬리브", swatch: "#d9eeff" },
+  ];
+
+  const FILTERS = [
+    { id: "none", label: "원본", css: "none" },
+    { id: "bright", label: "맑은 톤", css: "brightness(1.07) contrast(1.04) saturate(1.08)" },
+    { id: "film", label: "필름", css: "contrast(0.95) saturate(0.88) sepia(0.14) brightness(1.04)" },
+    { id: "pastel", label: "파스텔", css: "brightness(1.1) contrast(0.92) saturate(1.16)" },
+    { id: "mono", label: "흑백", css: "grayscale(1) contrast(1.12) brightness(1.03)" },
+  ];
+
+  const STICKERS = [
+    { id: "none", label: "스티커 없음" },
+    { id: "sparkle", label: "반짝이" },
+    { id: "heart", label: "하트" },
+    { id: "star", label: "별" },
+    { id: "ribbon", label: "리본" },
+    { id: "butterfly", label: "나비" },
+  ];
+
+  const BACK_THEMES = [
+    { id: "sky", label: "스카이", bg1: "#d9eeff", bg2: "#b9dbff", ink: "#173c6e", line: "#5a97e6", swatch: "#b9dbff" },
+    { id: "cream", label: "크림", bg1: "#fffaf2", bg2: "#f7ece0", ink: "#3d2f24", line: "#d9b591", swatch: "#f7ece0" },
+    { id: "pink", label: "핑크", bg1: "#ffeef5", bg2: "#ffd4e7", ink: "#6f2547", line: "#ea88b6", swatch: "#ffd4e7" },
+    { id: "black", label: "블랙", bg1: "#182030", bg2: "#0d121d", ink: "#edf4ff", line: "#7fb4ff", swatch: "#182030" },
+  ];
+
+  const state = {
+    img: null,
+    zoom: 1,
+    ox: 0,
+    oy: 0,
+    frame: "holo",
+    filter: "none",
+    sticker: "sparkle",
+    backTheme: "sky",
+    flipped: false,
+  };
+
+  const frontCanvas = document.getElementById("frontCanvas");
+  const backCanvas = document.getElementById("backCanvas");
+  const fctx = frontCanvas.getContext("2d");
+  const bctx = backCanvas.getContext("2d");
+  const cardInner = document.getElementById("cardInner");
+  const cardScene = document.getElementById("cardScene");
+  const flipBtn = document.getElementById("flipBtn");
+  const stageTip = document.getElementById("stageTip");
+  const zoomRange = document.getElementById("zoomRange");
+  const zoomVal = document.getElementById("zoomVal");
+  const frontTitle = document.getElementById("frontTitle");
+  const frontSub = document.getElementById("frontSub");
+  const backMsg = document.getElementById("backMsg");
+  const backSign = document.getElementById("backSign");
+  const toastEl = document.getElementById("toast");
+
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1900);
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawStar(ctx, cx, cy, outerR, innerR, color) {
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (Math.PI / 4) * i - Math.PI / 2;
+      const rad = i % 2 === 0 ? outerR : innerR;
+      const x = cx + Math.cos(a) * rad;
+      const y = cy + Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawHeart(ctx, cx, cy, size, color) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, size * 0.35);
+    ctx.bezierCurveTo(-size, -size * 0.35, -size * 0.55, -size, 0, -size * 0.35);
+    ctx.bezierCurveTo(size * 0.55, -size, size, -size * 0.35, 0, size * 0.35);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawRibbon(ctx, cx, cy, size, color) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.fillStyle = color;
+    // Left loop
+    ctx.beginPath();
+    ctx.ellipse(-size * 0.45, -size * 0.1, size * 0.48, size * 0.28, -0.35, 0, Math.PI * 2);
+    ctx.fill();
+    // Right loop
+    ctx.beginPath();
+    ctx.ellipse(size * 0.45, -size * 0.1, size * 0.48, size * 0.28, 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    // Tails
+    ctx.beginPath();
+    ctx.moveTo(-size * 0.1, size * 0.1);
+    ctx.lineTo(-size * 0.45, size * 0.8);
+    ctx.lineTo(-size * 0.12, size * 0.65);
+    ctx.lineTo(0, size * 0.15);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(size * 0.1, size * 0.1);
+    ctx.lineTo(size * 0.45, size * 0.8);
+    ctx.lineTo(size * 0.12, size * 0.65);
+    ctx.lineTo(0, size * 0.15);
+    ctx.closePath();
+    ctx.fill();
+    // Knot
+    ctx.beginPath();
+    ctx.arc(0, -size * 0.05, size * 0.19, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawButterfly(ctx, cx, cy, size, color) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-0.18);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(-size * 0.42, -size * 0.2, size * 0.45, size * 0.3, -0.45, 0, Math.PI * 2);
+    ctx.ellipse(size * 0.42, -size * 0.2, size * 0.45, size * 0.3, 0.45, 0, Math.PI * 2);
+    ctx.ellipse(-size * 0.32, size * 0.25, size * 0.3, size * 0.22, 0.35, 0, Math.PI * 2);
+    ctx.ellipse(size * 0.32, size * 0.25, size * 0.3, size * 0.22, -0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.65)";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, size * 0.08, size * 0.45, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawStickers(ctx, type, frame) {
+    if (type === "none") return;
+    const isDark = frame === "black";
+    const main = isDark ? "#b9dcff" : frame === "ribbon" ? "#ff7fb2" : "#ffffff";
+    const sub = isDark ? "#fff2a8" : frame === "polaroid" ? "#7bb8ff" : "#ffe680";
+    ctx.save();
+    ctx.shadowColor = "rgba(18,36,61,.2)";
+    ctx.shadowBlur = 12;
+    if (type === "sparkle") {
+      drawStar(ctx, 118, 128, 36, 9, main);
+      drawStar(ctx, 168, 168, 18, 5, sub);
+      drawStar(ctx, W - 122, H - 220, 32, 8, main);
+      drawStar(ctx, W - 166, H - 172, 16, 4, sub);
+    } else if (type === "heart") {
+      drawHeart(ctx, 116, 134, 42, frame === "ribbon" ? "#ff68a4" : "#ff8bb8");
+      drawHeart(ctx, W - 114, 164, 28, main);
+      drawHeart(ctx, W - 126, H - 210, 38, frame === "ribbon" ? "#ff68a4" : "#ff9ec4");
+    } else if (type === "star") {
+      drawStar(ctx, 116, 132, 34, 14, sub);
+      drawStar(ctx, W - 112, 150, 26, 11, main);
+      drawStar(ctx, 124, H - 220, 22, 9, main);
+      drawStar(ctx, W - 122, H - 208, 32, 13, sub);
+    } else if (type === "ribbon") {
+      drawRibbon(ctx, 132, 126, 48, frame === "black" ? "#ff9fc4" : "#ff7fb2");
+      drawRibbon(ctx, W - 132, H - 208, 38, frame === "polaroid" ? "#73b2ff" : "#ff9fc4");
+    } else if (type === "butterfly") {
+      drawButterfly(ctx, 124, 136, 42, frame === "black" ? "#9bd0ff" : "#ffffff");
+      drawButterfly(ctx, W - 128, 210, 28, "#b7dcff");
+    }
+    ctx.restore();
+  }
+
+  function renderFront() {
+    const ctx = fctx;
+    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    roundRectPath(ctx, 0, 0, W, H, R);
+    ctx.clip();
+
+    // Determine photo window rect per frame
+    let px = 0, py = 0, pw = W, ph = H, pr = 0;
+    const f = state.frame;
+    if (f === "polaroid") {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, W, H);
+      px = 46; py = 48; pw = W - 92; ph = 975; pr = 18;
+    } else if (f === "sky") {
+      const g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, "#b9e0ff");
+      g.addColorStop(1, "#6fb0ff");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      px = 34; py = 36; pw = W - 68; ph = H - 150; pr = 30;
+    } else if (f === "ribbon") {
+      const g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, "#ffe0ee");
+      g.addColorStop(1, "#ffb3d2");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      px = 34; py = 36; pw = W - 68; ph = H - 150; pr = 30;
+    } else if (f === "black") {
+      ctx.fillStyle = "#111621";
+      ctx.fillRect(0, 0, W, H);
+      px = 34; py = 36; pw = W - 68; ph = H - 150; pr = 26;
+    } else {
+      ctx.fillStyle = "#dbeeff";
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // Draw photo or placeholder inside photo window
+    ctx.save();
+    roundRectPath(ctx, px, py, pw, ph, pr);
+    ctx.clip();
+
+    if (state.img) {
+      const filterObj = FILTERS.find(x => x.id === state.filter) || FILTERS[0];
+      ctx.filter = filterObj.css;
+      const ir = state.img.width / state.img.height;
+      const wr = pw / ph;
+      let drawW, drawH;
+      if (ir > wr) {
+        drawH = ph * state.zoom;
+        drawW = drawH * ir;
+      } else {
+        drawW = pw * state.zoom;
+        drawH = drawW / ir;
+      }
+      const dx = px + (pw - drawW) / 2 + state.ox;
+      const dy = py + (ph - drawH) / 2 + state.oy;
+      ctx.drawImage(state.img, dx, dy, drawW, drawH);
+      ctx.filter = "none";
+    } else {
+      const g = ctx.createLinearGradient(px, py, px + pw, py + ph);
+      g.addColorStop(0, "#9fd3ff");
+      g.addColorStop(0.55, "#c9d9ff");
+      g.addColorStop(1, "#ffd7eb");
+      ctx.fillStyle = g;
+      ctx.fillRect(px, py, pw, ph);
+
+      // Soft decorative rings
+      ctx.strokeStyle = "rgba(255,255,255,.45)";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(px + pw * 0.5, py + ph * 0.44, 170, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(255,255,255,.94)";
+      ctx.textAlign = "center";
+      ctx.font = "400 54px Jua, Pretendard, sans-serif";
+      const phTitle = "MY BIAS";
+      ctx.fillText(phTitle, px + pw / 2, py + ph * 0.43);
+      ctx.font = "600 28px Pretendard, sans-serif";
+      ctx.fillStyle = "rgba(26,56,98,.78)";
+      ctx.fillText("갤러리에서 사진을 올리면", px + pw / 2, py + ph * 0.50);
+      ctx.fillText("포카로 바로 완성돼요", px + pw / 2, py + ph * 0.545);
+    }
+
+    // Subtle bottom readability scrim for full-bleed frames
+    if (f === "holo" || f === "clear") {
+      const scrim = ctx.createLinearGradient(0, H - 300, 0, H);
+      scrim.addColorStop(0, "rgba(0,0,0,0)");
+      scrim.addColorStop(1, "rgba(10,20,38,.52)");
+      ctx.fillStyle = scrim;
+      ctx.fillRect(0, H - 300, W, 300);
+    }
+
+    // Holographic sheen overlay
+    if (f === "holo") {
+      const hg = ctx.createLinearGradient(0, 0, W, H);
+      hg.addColorStop(0.0, "rgba(120,235,255,.22)");
+      hg.addColorStop(0.28, "rgba(255,255,255,.06)");
+      hg.addColorStop(0.5, "rgba(255,175,240,.22)");
+      hg.addColorStop(0.74, "rgba(255,255,255,.04)");
+      hg.addColorStop(1.0, "rgba(255,242,150,.22)");
+      ctx.fillStyle = hg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Diagonal gloss band
+      ctx.save();
+      ctx.translate(W * 0.15, 0);
+      ctx.rotate(0.45);
+      ctx.fillStyle = "rgba(255,255,255,.16)";
+      ctx.fillRect(140, -100, 76, H + 400);
+      ctx.fillRect(236, -100, 22, H + 400);
+      ctx.restore();
+    }
+
+    ctx.restore(); // end photo window clip
+
+    // Stickers
+    drawStickers(ctx, state.sticker, f);
+
+    // Clear sleeve inner border
+    if (f === "clear") {
+      ctx.strokeStyle = "rgba(255,255,255,.72)";
+      ctx.lineWidth = 10;
+      roundRectPath(ctx, 20, 20, W - 40, H - 40, 36);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(70,130,210,.26)";
+      ctx.lineWidth = 3;
+      roundRectPath(ctx, 32, 32, W - 64, H - 64, 28);
+      ctx.stroke();
+    } else if (f === "black") {
+      ctx.strokeStyle = "rgba(210,226,255,.28)";
+      ctx.lineWidth = 3;
+      roundRectPath(ctx, px, py, pw, ph, pr);
+      ctx.stroke();
+    }
+
+    // Text captions
+    const titleText = frontTitle.value.trim();
+    const subText = frontSub.value.trim();
+    const isLightBg = f === "polaroid" || f === "sky" || f === "ribbon";
+    const tColor = isLightBg ? (f === "ribbon" ? "#6d2144" : "#15325c") : "#ffffff";
+    const sColor = isLightBg ? (f === "ribbon" ? "rgba(109,33,68,.78)" : "rgba(21,50,92,.72)") : "rgba(255,255,255,.86)";
+
+    ctx.textAlign = f === "polaroid" ? "center" : "left";
+    const tx = f === "polaroid" ? W / 2 : 52;
+    const ty = f === "polaroid" ? 1138 : f === "holo" || f === "clear" ? H - 102 : H - 72;
+
+    if (titleText) {
+      ctx.font = f === "polaroid" ? "400 54px Jua, Pretendard, sans-serif" : "400 44px Jua, Pretendard, sans-serif";
+      ctx.fillStyle = tColor;
+      ctx.fillText(titleText, tx, ty);
+    }
+    if (subText) {
+      ctx.font = "600 26px Pretendard, sans-serif";
+      ctx.fillStyle = sColor;
+      ctx.fillText(subText, tx, f === "polaroid" ? ty + 52 : ty + 40);
+    }
+
+    // Tiny glossy rim
+    ctx.strokeStyle = "rgba(255,255,255,.55)";
+    ctx.lineWidth = 4;
+    roundRectPath(ctx, 2, 2, W - 4, H - 4, R - 2);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function wrapLines(ctx, text, maxW) {
+    const out = [];
+    for (const para of text.split("\n")) {
+      let cur = "";
+      for (const ch of para) {
+        if (ctx.measureText(cur + ch).width > maxW && cur.length > 0) {
+          out.push(cur);
+          cur = ch;
+        } else {
+          cur += ch;
+        }
+      }
+      out.push(cur);
+    }
+    return out;
+  }
+
+  function renderBack() {
+    const ctx = bctx;
+    const theme = BACK_THEMES.find(x => x.id === state.backTheme) || BACK_THEMES[0];
+    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    roundRectPath(ctx, 0, 0, W, H, R);
+    ctx.clip();
+
+    const g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, theme.bg1);
+    g.addColorStop(1, theme.bg2);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // Dotted inner frame
+    ctx.strokeStyle = theme.line;
+    ctx.globalAlpha = 0.45;
+    ctx.lineWidth = 4;
+    ctx.setLineDash([12, 10]);
+    roundRectPath(ctx, 56, 56, W - 112, H - 112, 34);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+
+    // Header badge
+    ctx.fillStyle = theme.ink;
+    ctx.textAlign = "center";
+    ctx.font = "400 40px Jua, Pretendard, sans-serif";
+    ctx.fillText(frontTitle.value.trim() || "MY BIAS", W / 2, 186);
+
+    ctx.fillStyle = theme.line;
+    ctx.font = "600 24px Pretendard, sans-serif";
+    ctx.fillText("SPECIAL PHOTOCARD", W / 2, 232);
+
+    // Divider line
+    ctx.strokeStyle = theme.line;
+    ctx.globalAlpha = 0.5;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(160, 286);
+    ctx.lineTo(W - 160, 286);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // Handwritten message
+    ctx.fillStyle = theme.ink;
+    ctx.font = "400 54px Gaegu, Pretendard, sans-serif";
+    const lines = wrapLines(ctx, backMsg.value || "", W - 180).slice(0, 8);
+    const lh = 76;
+    const startY = 580 - ((lines.length - 1) * lh) / 2;
+    lines.forEach((ln, idx) => ctx.fillText(ln, W / 2, startY + idx * lh));
+
+    // Decorative hearts / stars
+    drawStar(ctx, 160, 390, 20, 6, theme.line);
+    drawStar(ctx, W - 160, 860, 24, 7, theme.line);
+
+    // Signature
+    ctx.font = "400 44px Jua, Pretendard, sans-serif";
+    ctx.fillStyle = theme.ink;
+    ctx.fillText(backSign.value.trim() || "FROM. MY BIAS", W / 2, 1020);
+
+    ctx.font = "600 24px Pretendard, sans-serif";
+    ctx.fillStyle = theme.ink;
+    ctx.globalAlpha = 0.6;
+    ctx.fillText(frontSub.value.trim() || todayStr(), W / 2, 1072);
+    ctx.globalAlpha = 1;
+
+    ctx.strokeStyle = "rgba(255,255,255,.45)";
+    ctx.lineWidth = 4;
+    roundRectPath(ctx, 2, 2, W - 4, H - 4, R - 2);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function renderAll() {
+    renderFront();
+    renderBack();
+  }
+
+  function makeChipGroup(el, items, getActive, onPick, withSwatch) {
+    el.innerHTML = "";
+    items.forEach(item => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip" + (getActive() === item.id ? " active" : "");
+      if (withSwatch && item.swatch) {
+        const s = document.createElement("span");
+        s.className = "swatch";
+        s.style.background = item.swatch;
+        b.appendChild(s);
+      }
+      b.appendChild(document.createTextNode(item.label));
+      b.addEventListener("click", () => {
+        onPick(item.id);
+        makeChipGroup(el, items, getActive, onPick, withSwatch);
+        renderAll();
+      });
+      el.appendChild(b);
+    });
+  }
+
+  makeChipGroup(document.getElementById("frameChips"), FRAMES, () => state.frame, v => state.frame = v, true);
+  makeChipGroup(document.getElementById("filterChips"), FILTERS, () => state.filter, v => state.filter = v, false);
+  makeChipGroup(document.getElementById("stickerChips"), STICKERS, () => state.sticker, v => state.sticker = v, false);
+  makeChipGroup(document.getElementById("backThemeChips"), BACK_THEMES, () => state.backTheme, v => state.backTheme = v, true);
+
+  // Flip button
+  flipBtn.addEventListener("click", () => {
+    state.flipped = !state.flipped;
+    cardInner.classList.toggle("flipped", state.flipped);
+    flipBtn.textContent = state.flipped ? "앞면 보기" : "뒷면 보기";
+    stageTip.textContent = state.flipped ? "뒷면 손글씨 메모를 아래에서 바꿀 수 있어요." : "앞면 위에서 드래그하면 사진 위치가 움직여요.";
+  });
+
+  // Upload photo
+  document.getElementById("photoInput").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        state.img = img;
+        state.zoom = 1;
+        state.ox = 0;
+        state.oy = 0;
+        zoomRange.value = "1";
+        zoomVal.textContent = "1.0×";
+        if (state.flipped) flipBtn.click();
+        renderAll();
+        showToast("사진을 불러왔어요!");
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // Zoom & reset
+  zoomRange.addEventListener("input", () => {
+    state.zoom = parseFloat(zoomRange.value);
+    zoomVal.textContent = state.zoom.toFixed(1) + "×";
+    renderFront();
+  });
+  document.getElementById("resetPos").addEventListener("click", () => {
+    state.zoom = 1; state.ox = 0; state.oy = 0;
+    zoomRange.value = "1"; zoomVal.textContent = "1.0×";
+    renderFront();
+    showToast("위치를 초기화했어요");
+  });
+
+  // One-tap crop presets (center / face / upper / toptrim)
+  document.getElementById("cropPresets").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-crop]");
+    if (!btn) return;
+    if (!state.img) {
+      showToast("먼저 사진을 불러와 주세요");
+      return;
+    }
+    const mode = btn.dataset.crop;
+    if (mode === "center") {
+      state.zoom = 1.0; state.ox = 0; state.oy = 0;
+    } else if (mode === "face") {
+      state.zoom = 1.55; state.ox = 0; state.oy = 165;
+    } else if (mode === "upper") {
+      state.zoom = 1.25; state.ox = 0; state.oy = 85;
+    } else if (mode === "toptrim") {
+      state.zoom = 1.2; state.ox = 0; state.oy = -70;
+    }
+    zoomRange.value = String(state.zoom);
+    zoomVal.textContent = state.zoom.toFixed(1) + "×";
+    if (state.flipped) flipBtn.click();
+    renderFront();
+    showToast(btn.textContent + " 구도로 맞췄어요");
+  });
+
+  // Drag to pan photo
+  let dragging = false, sx = 0, sy = 0, sox = 0, soy = 0;
+  cardScene.addEventListener("pointerdown", (e) => {
+    if (state.flipped || !state.img) return;
+    dragging = true;
+    sx = e.clientX; sy = e.clientY;
+    sox = state.ox; soy = state.oy;
+    cardScene.setPointerCapture(e.pointerId);
+  });
+  cardScene.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    const scale = W / cardScene.clientWidth;
+    state.ox = sox + (e.clientX - sx) * scale;
+    state.oy = soy + (e.clientY - sy) * scale;
+    renderFront();
+  });
+  cardScene.addEventListener("pointerup", () => { dragging = false; });
+  cardScene.addEventListener("pointercancel", () => { dragging = false; });
+
+  // Live text updates
+  [frontTitle, frontSub, backMsg, backSign].forEach(el => {
+    el.addEventListener("input", renderAll);
+  });
+
+  // Downloads
+  function downloadCanvas(canvas, filename) {
+    const a = document.createElement("a");
+    a.href = canvas.toDataURL("image/png");
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+  function safeName() {
+    const base = (frontTitle.value || "")
+      .trim()
+      .replace(/[^0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ_-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 40)
+      .toLowerCase();
+    return base || "photocard";
+  }
+  document.getElementById("dlFront").addEventListener("click", () => {
+    renderFront();
+    downloadCanvas(frontCanvas, `${safeName()}-photocard-front.png`);
+    showToast("앞면 PNG를 저장했어요");
+  });
+  document.getElementById("dlBack").addEventListener("click", () => {
+    renderBack();
+    downloadCanvas(backCanvas, `${safeName()}-photocard-back.png`);
+    showToast("뒷면 PNG를 저장했어요");
+  });
+  document.getElementById("dlBoth").addEventListener("click", () => {
+    renderAll();
+    const out = document.createElement("canvas");
+    out.width = W * 2 + 60;
+    out.height = H;
+    const ctx = out.getContext("2d");
+    ctx.drawImage(frontCanvas, 0, 0);
+    ctx.drawImage(backCanvas, W + 60, 0);
+    downloadCanvas(out, `${safeName()}-photocard-front-back.png`);
+    showToast("앞·뒤 나란히 PNG를 저장했어요");
+  });
+
+  // Binder collection (one localStorage key per card)
+  function listSavedKeys() {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(PREFIX)) keys.push(k);
+    }
+    return keys.sort().reverse();
+  }
+
+  function downloadDataUrl(dataUrl, filename) {
+    const a = document.createElement("a");
+    a.href = dataUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  function renderBinder() {
+    const list = document.getElementById("binderList");
+    const keys = listSavedKeys();
+    document.getElementById("binderCount").textContent = keys.length + "장";
+    list.innerHTML = "";
+    if (!keys.length) {
+      const p = document.createElement("p");
+      p.className = "empty-binder";
+      p.textContent = "완성한 포토카드를 '내 포카함에 보관'하면 여기에 모여요.";
+      list.appendChild(p);
+      return;
+    }
+    keys.forEach((k, idx) => {
+      let item;
+      try { item = JSON.parse(localStorage.getItem(k) || ""); } catch { return; }
+      if (!item || !item.thumb) return;
+      const box = document.createElement("div");
+      box.className = "binder-item";
+      const fileSlug = (item.title || "photocard").replace(/[^0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ_-]+/g, "-").toLowerCase() || "photocard";
+      const dlFile = `${fileSlug}-${idx + 1}.jpg`;
+      const doDownload = () => {
+        downloadDataUrl(item.thumb, dlFile);
+        showToast("포카 이미지를 저장했어요");
+      };
+      const img = document.createElement("img");
+      img.src = item.thumb;
+      img.alt = item.title ? item.title + " 포토카드" : "포토카드";
+      img.title = "탭해서 이미지 저장";
+      img.addEventListener("click", doDownload);
+      const meta = document.createElement("div");
+      meta.className = "binder-meta";
+      const sp = document.createElement("span");
+      sp.textContent = item.title || "MY BIAS";
+      const actions = document.createElement("div");
+      actions.className = "binder-actions";
+      const dl = document.createElement("button");
+      dl.type = "button";
+      dl.className = "mini-dl";
+      dl.textContent = "저장";
+      dl.addEventListener("click", doDownload);
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "mini-del";
+      del.textContent = "삭제";
+      del.addEventListener("click", () => {
+        localStorage.removeItem(k);
+        renderBinder();
+        showToast("포카함에서 뺐어요");
+      });
+      actions.append(dl, del);
+      meta.append(sp, actions);
+      box.append(img, meta);
+      list.appendChild(box);
+    });
+  }
+
+  document.getElementById("saveBinder").addEventListener("click", () => {
+    renderFront();
+    const id = Date.now().toString(36);
+    const makeThumb = (tw, th, q) => {
+      const t = document.createElement("canvas");
+      t.width = tw; t.height = th;
+      t.getContext("2d").drawImage(frontCanvas, 0, 0, tw, th);
+      return t.toDataURL("image/jpeg", q);
+    };
+    const rec = {
+      title: frontTitle.value.trim() || "MY BIAS",
+      sub: frontSub.value.trim(),
+      frame: state.frame,
+      thumb: makeThumb(440, 680, 0.86),
+      createdAt: new Date().toISOString(),
+    };
+    try {
+      localStorage.setItem(PREFIX + id, JSON.stringify(rec));
+      renderBinder();
+      showToast("내 포카함에 보관했어요!");
+    } catch {
+      try {
+        rec.thumb = makeThumb(220, 340, 0.78);
+        localStorage.setItem(PREFIX + id, JSON.stringify(rec));
+        renderBinder();
+        showToast("내 포카함에 보관했어요!");
+      } catch {
+        showToast("저장 공간이 부족해요. 기존 카드를 지워 주세요.");
+      }
+    }
+  });
+
+  // Start every visitor with today's date as the front subtitle
+  if (!frontSub.value.trim()) frontSub.value = todayStr();
+
+  // First draw (re-draw once custom fonts settle)
+  renderAll();
+  renderBinder();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(renderAll);
+  }
+})();
+</script>
+</body>
+</html>
